@@ -1,31 +1,29 @@
 ---- MODULE IsWorkFinished ----
 (***************************************************************************)
-(* Modèle de isWorkFinished (OpenCTI, domain/work.js L349) :              *)
+(* Model of isWorkFinished (OpenCTI, domain/work.js L349):                *)
 (*   const isWorkFinished = (expected, total) => total >= expected;       *)
 (*                                                                         *)
-(* expected = nombre d'éléments qu'un work doit traiter                    *)
-(* total    = nombre d'éléments déjà traités                               *)
+(* expected = number of elements a work has to process                    *)
+(* total    = number of elements already processed                        *)
 (***************************************************************************)
 
-EXTENDS Naturals          \* donne les entiers 0, 1, 2... et + - < >= ..
+EXTENDS Naturals          \* gives integers 0, 1, 2... and + - < >= ..
 
-CONSTANT Max              \* plus grande valeur de expected à tester (dans le .cfg)
+CONSTANT Max              \* largest value of expected to test (set in the .cfg)
 
-\* ---------------------------------------------------------------------
-\* ÉTAPE 1 (à toi) : déclare les 2 variables du modèle.
-\*   Syntaxe : VARIABLES a, b
-\* ---------------------------------------------------------------------
 VARIABLE expected
 VARIABLE total
 
-\* La méthode OCTI, recopiée telle quelle (c'est une définition, pas une variable).
+\* The OpenCTI function, copied as is (a definition, not a variable).
 IsWorkFinished(e, t) == t >= e
 
 
+\* Start: nothing processed yet, expected is any value from 0 to Max.
 Init ==
     /\ total = 0
     /\ expected \in 0..Max
 
+\* Process one more element, only while some are left (guard).
 ProcessOne ==
     /\ total < expected
     /\ total' = (total + 1)
@@ -36,8 +34,9 @@ Next == ProcessOne
 
 
 \* ---------------------------------------------------------------------
-\* ÉTAPE 3 la règle à vérifier.
+\* Rules to check (invariants: true in every state).
 \* ---------------------------------------------------------------------
 TotalNeverExceeds == total <= expected
+\* Same check as TotalNeverExceeds in another form: it can only fail if total > expected.
 FinishedMeansExactlyDone == IsWorkFinished(expected, total) => total = expected
 ====

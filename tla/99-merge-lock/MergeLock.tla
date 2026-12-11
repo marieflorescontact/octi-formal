@@ -1,20 +1,20 @@
 
 ---------------------------- MODULE MergeLock ----------------------------
 (***************************************************************************)
-(* Modele simplifie de mergeEntities (middleware.ts, OpenCTI).            *)
-(* Deux workers fusionnent en meme temps :                                 *)
-(*   - w1 fusionne A dans B  (A sera supprimee)                            *)
-(*   - w2 fusionne B dans A  (B sera supprimee)                            *)
-(* Question : peut-on perdre les deux entites ?                            *)
+(* Simplified model of mergeEntities (middleware.ts, OpenCTI).           *)
+(* Two workers merge at the same time:                                   *)
+(*   - w1 merges A into B  (A will be deleted)                           *)
+(*   - w2 merges B into A  (B will be deleted)                           *)
+(* Question: can we lose both entities?                                  *)
 (***************************************************************************)
 
-CONSTANT UseLock   \* TRUE = avec lockResources, FALSE = sans verrou
+CONSTANT UseLock   \* TRUE = with lockResources, FALSE = no lock
 
 VARIABLES
-    existe,        \* entites qui existent dans la base
-    verrous,       \* entites verrouillees dans Redis
-    suppressions,  \* suppressions recentes (redisAddDeletions)
-    etape          \* ou en est chaque worker
+    existe,        \* entities that exist in the database
+    verrous,       \* entities locked in Redis
+    suppressions,  \* recent deletions (redisAddDeletions)
+    etape          \* current step of each worker
 
 vars == <<existe, verrous, suppressions, etape>>
 
@@ -31,7 +31,7 @@ Init ==
 
 Aller(w, e) == etape' = [etape EXCEPT ![w] = e]
 
-\* Lignes 18-21 : internalFindByIds, toutes les entites doivent exister
+\* Lines 18-21: internalFindByIds, all entities must exist
 PreCheck(w) ==
     /\ etape[w] = "precheck"
     /\ IF Parts(w) \subseteq existe
@@ -39,11 +39,11 @@ PreCheck(w) ==
          ELSE Aller(w, "fini")              \* "Cannot access all entities"
     /\ UNCHANGED <<existe, verrous, suppressions>>
 
-\* Ligne 37 : lockResources (+ verif des suppressions recentes dans redis.ts)
+\* Line 37: lockResources (+ check of recent deletions in redis.ts)
 Lock(w) ==
     /\ etape[w] = "lock"
     /\ IF UseLock
-         THEN /\ Parts(w) \cap verrous = {}           \* attend que ce soit libre
+         THEN /\ Parts(w) \cap verrous = {}           \* waits until free
               /\ IF Parts(w) \cap suppressions = {}
                    THEN /\ verrous' = verrous \cup Parts(w)
                         /\ Aller(w, "load")
@@ -53,7 +53,7 @@ Lock(w) ==
               /\ Aller(w, "load")
     /\ UNCHANGED <<existe, suppressions>>
 
-\* Lignes 39-42 : recharge la cible, erreur si elle n'existe plus
+\* Lines 39-42: reload the target, error if it no longer exists
 Load(w) ==
     /\ etape[w] = "load"
     /\ IF Cible[w] \in existe
@@ -61,7 +61,7 @@ Load(w) ==
          ELSE Aller(w, "unlock")            \* "Cannot access initial instance"
     /\ UNCHANGED <<existe, verrous, suppressions>>
 
-\* Lignes 64 et 71 : mergeEntitiesRaw supprime la source + redisAddDeletions
+\* Lines 64 and 71: mergeEntitiesRaw deletes the source + redisAddDeletions
 Merge(w) ==
     /\ etape[w] = "merge"
     /\ existe' = existe \ {Source[w]}
@@ -69,7 +69,7 @@ Merge(w) ==
     /\ Aller(w, "unlock")
     /\ UNCHANGED verrous
 
-\* Ligne 82 : finally -> lock.unlock()
+\* Line 82: finally -> lock.unlock()
 Unlock(w) ==
     /\ etape[w] = "unlock"
     /\ verrous' = IF UseLock THEN verrous \ Parts(w) ELSE verrous
@@ -81,7 +81,7 @@ Next == \E w \in Workers :
 
 Spec == Init /\ [][Next]_vars
 
-\* La regle a verifier : on ne perd jamais les deux entites
+\* Rule to check: we never lose both entities
 AuMoinsUneSurvit == existe # {}
 
 =============================================================================
