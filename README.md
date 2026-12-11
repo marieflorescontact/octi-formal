@@ -7,9 +7,8 @@ modeled, the limits of the model, what I learned).
 
 | # | Model | OpenCTI code | Status |
 |---|---|---|---|
-| 00 | [Hello](tla/00-hello) | — (first try: a counter) | ✅ |
 | 01 | [IsWorkFinished](tla/01-is-work-finished) | `isWorkFinished` (work.js) | ✅ |
-| 02 | DraftStatus | draft status `open` → `validated` | to do |
+| 02 | [DraftStatus](tla/02-draft-status) | draft status `open` → `validated` | ✅ |
 | 03 | DraftValidationCount | `addDraftValidationCount` (counter) | to do |
 | 99 | [MergeLock](tla/99-merge-lock) | `mergeEntities` + Redis lock | final goal |
 
