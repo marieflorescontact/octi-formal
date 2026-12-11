@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="tla2tools">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/tools/tla2tools.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

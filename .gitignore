@@ -1,0 +1,6 @@
+tools/
+
+# Fichiers générés par TLC à chaque lancement
+states/
+*.st
+*.fp
